@@ -1,0 +1,47 @@
+name: Automated Preprocessing Pipeline
+
+on:
+  push:
+    paths:
+      - 'namadataset_raw/**'
+      - 'preprocessing/automate_Dhiandika.py'
+      - '.github/workflows/preprocessing.yml'
+  workflow_dispatch:
+
+jobs:
+  preprocess:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout Repository
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-type: '3.12'
+        python-version: '3.12.7'
+
+    - name: Install Dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install pandas numpy scikit-learn
+
+    - name: Run Preprocessing Script
+      run: |
+        python preprocessing/automate_Dhiandika.py
+
+    - name: Commit and Push Preprocessed Data
+      run: |
+        git config --global user.name "github-actions[bot]"
+        git config --global user.email "github-actions[bot]@users.noreply.github.com"
+        
+        # Check if there are changes in namadataset_preprocessing
+        git add preprocessing/namadataset_preprocessing/
+        
+        if git diff --cached --quiet; then
+          echo "No changes in preprocessed dataset. Skipping commit."
+        else
+          git commit -m "Auto-preprocess raw dataset [GitHub Actions]"
+          git push
+        fi
